@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<!-- MotoLog v3 — offline-first + cloud sync (web/PWA build) -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#111214">
+<title>MotoLog</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="%23ff6b1a"/><g fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="16.5" r="2.6"/><circle cx="17.5" cy="16.5" r="2.6"/><path d="M6.5 16.5 9.5 13h5l.9-2.2"/><path d="M17.5 16.5 14.6 8.9"/><path d="M13 8.9h3.2"/><path d="M9.5 13 7.8 10.8H5.8"/></g></svg>'>
+<style>
+:root{
+  --bg:#111214; --card:#1b1d21; --card2:#24262c; --line:#2e3138;
+  --text:#eceff4; --dim:#9aa0ab; --accent:#ff6b1a; --accent2:#ff8a47;
+  --ok:#3ecf6a; --warn:#f5c211; --bad:#ff4d4d; --radius:14px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; padding:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px; overscroll-behavior-y:contain;}
+body{padding-bottom:calc(70px + env(safe-area-inset-bottom));}
+h1,h2,h3{margin:0;}
+button{font:inherit; cursor:pointer;}
+input,select,textarea{font:inherit; width:100%; background:var(--card2); color:var(--text);
+  border:1px solid var(--line); border-radius:10px; padding:11px 12px; outline:none;}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);}
+textarea{resize:vertical; min-height:70px;}
+label{display:block; font-size:.8rem; color:var(--dim); margin:12px 0 5px; font-weight:600; letter-spacing:.02em;}
+
+/* Header */
+header{position:sticky; top:0; z-index:20; background:rgba(17,18,20,.92); backdrop-filter:blur(10px);
+  padding:calc(12px + env(safe-area-inset-top)) 16px 12px; border-bottom:1px solid var(--line);
+  display:flex; align-items:center; justify-content:space-between;}
+header h1{font-size:1.15rem; font-weight:800; letter-spacing:.01em;}
+header h1 span{color:var(--accent);}
+.hbtn{background:var(--card2); border:1px solid var(--line); color:var(--text);
+  border-radius:10px; padding:8px 13px; font-weight:700; font-size:.85rem;}
+
+/* Bottom nav */
+nav{position:fixed; bottom:0; left:0; right:0; z-index:30; display:flex;
+  background:rgba(17,18,20,.95); backdrop-filter:blur(10px); border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom);}
+nav button{flex:1; background:none; border:none; color:var(--dim); padding:10px 0 8px;
+  display:flex; flex-direction:column; align-items:center; gap:3px; font-size:.68rem; font-weight:600;}
+nav button.active{color:var(--accent);}
+nav button svg{width:24px; height:24px;}
+
+main{padding:16px; max-width:640px; margin:0 auto;}
+.view{display:none;} .view.active{display:block;}
+
+/* Cards */
+.card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  padding:14px 15px; margin-bottom:12px;}
+.muted{color:var(--dim); font-size:.85rem;}
+.row{display:flex; align-items:center; gap:10px;}
+.grow{flex:1; min-width:0;}
+.btn{background:var(--accent); border:none; color:#fff; border-radius:11px;
+  padding:12px 16px; font-weight:800; width:100%; font-size:.95rem;}
+.btn.secondary{background:var(--card2); border:1px solid var(--line); color:var(--text);}
+.btn.danger{background:transparent; border:1px solid var(--bad); color:var(--bad);}
+.btn.small{width:auto; padding:8px 13px; font-size:.8rem; border-radius:9px;}
+.iconbtn{background:none; border:none; color:var(--dim); font-size:1.2rem; padding:6px;}
+
+/* Status */
+.chip{display:inline-flex; align-items:center; gap:5px; border-radius:999px; padding:3px 10px;
+  font-size:.72rem; font-weight:800; letter-spacing:.02em;}
+.chip.ok{background:rgba(62,207,106,.13); color:var(--ok);}
+.chip.warn{background:rgba(245,194,17,.13); color:var(--warn);}
+.chip.bad{background:rgba(255,77,77,.15); color:var(--bad);}
+.dot{width:8px;height:8px;border-radius:50%; flex:none;}
+.dot.ok{background:var(--ok);} .dot.warn{background:var(--warn);} .dot.bad{background:var(--bad);}
+
+.bar{height:6px; background:var(--card2); border-radius:99px; overflow:hidden; margin-top:6px;}
+.bar i{display:block; height:100%; border-radius:99px;}
+
+/* Dashboard summary */
+.summary{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px;}
+.sumbox{background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  padding:12px 8px; text-align:center;}
+.sumbox b{display:block; font-size:1.5rem; font-weight:800;}
+.sumbox span{font-size:.7rem; color:var(--dim); font-weight:700; text-transform:uppercase; letter-spacing:.05em;}
+
+.bike-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:4px;}
+.bike-head h3{font-size:1.02rem; font-weight:800;}
+.reading{color:var(--accent); font-weight:800; font-size:.9rem; white-space:nowrap;}
+.mrow{display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line);}
+.mrow:first-of-type{border-top:none;}
+.mname{font-weight:700; font-size:.9rem;}
+.msub{font-size:.75rem; color:var(--dim);}
+
+.empty{text-align:center; padding:44px 20px; color:var(--dim);}
+.empty svg{width:52px; height:52px; margin-bottom:10px; opacity:.5;}
+
+/* Photos */
+.thumbs{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+.thumbs img{width:74px; height:74px; object-fit:cover; border-radius:10px; border:1px solid var(--line);}
+#photoViewer{position:fixed; inset:0; z-index:100; background:rgba(0,0,0,.94); display:none;
+  align-items:center; justify-content:center;}
+#photoViewer.open{display:flex;}
+#photoViewer img{max-width:96vw; max-height:88vh; border-radius:8px;}
+
+/* Modal */
+.modal{position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.6); display:none;
+  align-items:flex-end; justify-content:center;}
+.modal.open{display:flex;}
+.sheet{background:var(--card); width:100%; max-width:640px; border-radius:20px 20px 0 0;
+  padding:18px 18px calc(20px + env(safe-area-inset-bottom)); max-height:88vh; overflow-y:auto;
+  border-top:1px solid var(--line);}
+.sheet h2{font-size:1.1rem; margin-bottom:4px;}
+.sheet .actions{display:flex; gap:10px; margin-top:18px;}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+
+.seg{display:flex; background:var(--card2); border:1px solid var(--line); border-radius:11px; padding:3px;}
+.seg button{flex:1; border:none; background:none; color:var(--dim); padding:9px 0;
+  border-radius:8px; font-weight:700; font-size:.85rem;}
+.seg button.active{background:var(--accent); color:#fff;}
+
+.toast{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(84px + env(safe-area-inset-bottom));
+  background:var(--card2); border:1px solid var(--line); color:var(--text); padding:10px 18px;
+  border-radius:99px; font-size:.85rem; font-weight:600; z-index:90; opacity:0; transition:opacity .25s;
+  pointer-events:none; white-space:nowrap;}
+.toast.show{opacity:1;}
+.linklike{background:none;border:none;color:var(--accent);font-weight:700;padding:6px 0;font-size:.85rem;}
+.svc-item{padding:8px 0; border-top:1px solid var(--line); font-size:.85rem;}
+.back{background:none;border:none;color:var(--accent);font-weight:800;font-size:.9rem;padding:0 0 12px;display:flex;align-items:center;gap:4px;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>MOTO<span>LOG</span></h1>
+  <button class="hbtn" id="headerAction">＋ Ride</button>
+</header>
+
+<main>
+  <!-- DASHBOARD -->
+  <section class="view active" id="view-dash">
+    <div class="summary">
+      <div class="sumbox"><b id="sumOverdue" style="color:var(--bad)">0</b><span>Overdue</span></div>
+      <div class="sumbox"><b id="sumSoon" style="color:var(--warn)">0</b><span>Due soon</span></div>
+      <div class="sumbox"><b id="sumOk" style="color:var(--ok)">0</b><span>Good</span></div>
+    </div>
+    <div id="dashList"></div>
+  </section>
+
+  <!-- BIKES -->
+  <section class="view" id="view-bikes">
+    <button class="btn" id="addBikeBtn" style="margin-bottom:14px">＋ Add bike</button>
+    <div id="bikeList"></div>
+  </section>
+
+  <!-- BIKE DETAIL -->
+  <section class="view" id="view-bike">
+    <button class="back" id="backToBikes">‹ Bikes</button>
+    <div id="bikeDetail"></div>
+  </section>
+
+  <!-- RIDES -->
+  <section class="view" id="view-rides">
+    <button class="btn" id="addRideBtn" style="margin-bottom:14px">＋ Log a ride</button>
+    <div id="rideList"></div>
+  </section>
+
+  <!-- SETTINGS / BACKUP -->
+  <section class="view" id="view-more">
+    <div class="card">
+      <h3 style="margin-bottom:6px">Account &amp; cloud sync</h3>
+      <p class="muted" id="acctStatus" style="margin:0 0 12px">Connecting to cloud…</p>
+      <div id="acctForms" style="display:none">
+        <label>Email</label><input id="acEmail" type="email" autocomplete="email" placeholder="you@example.com">
+        <label>Password</label><input id="acPass" type="password" autocomplete="current-password" placeholder="6+ characters">
+        <div class="actions" style="margin-top:14px">
+          <button class="btn secondary" id="acSignUp">Create account</button>
+          <button class="btn" id="acSignIn">Sign in</button>
+        </div>
+      </div>
+      <div id="acctSigned" style="display:none">
+        <button class="btn secondary" id="acSyncNow" style="margin-bottom:10px">Sync now</button>
+        <button class="btn danger" id="acSignOut">Sign out</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:6px">Service reminders</h3>
+      <p class="muted" style="margin:0 0 12px" id="notifStatus">Get a heads-up when you open the app and something is overdue.</p>
+      <button class="btn secondary" id="notifBtn">Enable reminders</button>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:6px">Export data</h3>
+      <p class="muted" style="margin:0 0 12px">Spreadsheet-friendly CSV files of your logs.</p>
+      <button class="btn secondary" id="csvRidesBtn" style="margin-bottom:10px">Export rides (.csv)</button>
+      <button class="btn secondary" id="csvSvcBtn">Export service history (.csv)</button>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:6px">Backup</h3>
+      <p class="muted" style="margin:0 0 12px">Cloud sync covers your data when signed in. File backups are still handy — especially for photos, which stay on-device.</p>
+      <button class="btn secondary" id="exportBtn" style="margin-bottom:10px">Export backup (.json)</button>
+      <button class="btn secondary" id="importBtn">Import backup</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:6px">Tips</h3>
+      <p class="muted" style="margin:0">Add this page to your home screen (Share → Add to Home Screen) and it works like an app, fully offline. Logging a ride automatically adds hours/miles to that bike and moves its maintenance countdowns.</p>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-view="dash" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</button>
+  <button data-view="bikes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3"/><circle cx="18.5" cy="17.5" r="3"/><path d="M5.5 17.5 9 13h5.8l1-2.5"/><path d="M18.5 17.5 15.2 8.8"/><path d="M13.4 8.8H17"/><path d="M9 13 7 10.5H4.5"/></svg>Bikes</button>
+  <button data-view="rides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19c3-8 5-12 8-12s5 4 8 12"/><path d="M2 19h20"/></svg>Rides</button>
+  <button data-view="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0 0 19 12Z"/></svg>More</button>
+</nav>
+
+<!-- BIKE MODAL -->
+<div class="modal" id="bikeModal"><div class="sheet">
+  <h2 id="bikeModalTitle">Add bike</h2>
+  <label>Nickname *</label>
+  <input id="bName" placeholder="e.g. The 450, Race bike">
+  <div class="grid2">
+    <div><label>Year</label><input id="bYear" inputmode="numeric" placeholder="2023"></div>
+    <div><label>Make</label><input id="bMake" placeholder="KTM, Honda…"></div>
+  </div>
+  <label>Model</label>
+  <input id="bModel" placeholder="450 SX-F, CRF250R…">
+  <label>Tracked by</label>
+  <div class="seg" id="bUnitSeg">
+    <button data-unit="hours" class="active">Engine hours</button>
+    <button data-unit="miles">Miles</button>
+  </div>
+  <label>Current reading *</label>
+  <input id="bReading" inputmode="decimal" placeholder="0">
+  <div id="bDefaultsWrap">
+    <label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:.85rem;color:var(--text)">
+      <input type="checkbox" id="bDefaults" checked style="width:auto"> Add default maintenance schedule (editable)
+    </label>
+  </div>
+  <div class="actions">
+    <button class="btn secondary" data-close>Cancel</button>
+    <button class="btn" id="saveBike">Save</button>
+  </div>
+</div></div>
+
+<!-- RIDE MODAL -->
+<div class="modal" id="rideModal"><div class="sheet">
+  <h2>Log a ride</h2>
+  <label>Bike *</label>
+  <select id="rBike"></select>
+  <div class="grid2">
+    <div><label>Date</label><input type="date" id="rDate"></div>
+    <div><label id="rAmountLabel">Hours ridden *</label><input id="rAmount" inputmode="decimal" placeholder="1.5"></div>
+  </div>
+  <label>Where</label>
+  <input id="rWhere" placeholder="Track / trail name">
+  <label>Notes</label>
+  <textarea id="rNotes" placeholder="Conditions, how the bike felt, setup changes, crashes…"></textarea>
+  <label>Photos</label>
+  <input type="file" id="rPhotos" accept="image/*" multiple>
+  <div class="thumbs" id="rThumbs"></div>
+  <div class="actions">
+    <button class="btn secondary" data-close>Cancel</button>
+    <button class="btn" id="saveRide">Save ride</button>
+  </div>
+</div></div>
+
+<!-- MAINTENANCE ITEM MODAL -->
+<div class="modal" id="itemModal"><div class="sheet">
+  <h2 id="itemModalTitle">Add maintenance item</h2>
+  <label>Name *</label>
+  <input id="iName" placeholder="e.g. Oil change">
+  <label id="iIntervalLabel">Interval (hours) *</label>
+  <input id="iInterval" inputmode="decimal" placeholder="10">
+  <label id="iLastLabel">Last done at (reading)</label>
+  <input id="iLast" inputmode="decimal" placeholder="Leave blank = due one interval from now">
+  <div class="actions">
+    <button class="btn secondary" data-close>Cancel</button>
+    <button class="btn" id="saveItem">Save</button>
+  </div>
+  <button class="btn danger" id="deleteItem" style="margin-top:10px;display:none">Delete item</button>
+</div></div>
+
+<!-- SERVICE DONE MODAL -->
+<div class="modal" id="svcModal"><div class="sheet">
+  <h2 id="svcTitle">Mark done</h2>
+  <p class="muted" id="svcSub" style="margin:4px 0 0"></p>
+  <div class="grid2">
+    <div><label>Date</label><input type="date" id="sDate"></div>
+    <div><label id="sAtLabel">At reading</label><input id="sAt" inputmode="decimal"></div>
+  </div>
+  <label>Notes</label>
+  <textarea id="sNotes" placeholder="Parts used, torque specs, anything worth remembering…"></textarea>
+  <div class="actions">
+    <button class="btn secondary" data-close>Cancel</button>
+    <button class="btn" id="saveSvc">Done ✓</button>
+  </div>
+</div></div>
+
+<!-- READING MODAL -->
+<div class="modal" id="readModal"><div class="sheet">
+  <h2>Update reading</h2>
+  <p class="muted" id="readSub" style="margin:4px 0 0"></p>
+  <label id="readLabel">Current reading</label>
+  <input id="newReading" inputmode="decimal">
+  <div class="actions">
+    <button class="btn secondary" data-close>Cancel</button>
+    <button class="btn" id="saveReading">Save</button>
+  </div>
+</div></div>
+
+<div id="photoViewer"><img id="photoViewerImg" alt=""></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============ IndexedDB ============ */
+const DB_NAME="moto-tracker", DB_VER=2;
+let db;
+function openDB(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open(DB_NAME,DB_VER);
+    r.onupgradeneeded=e=>{
+      const d=e.target.result;
+      if(!d.objectStoreNames.contains("bikes")) d.createObjectStore("bikes",{keyPath:"id"});
+      if(!d.objectStoreNames.contains("items")) d.createObjectStore("items",{keyPath:"id"});
+      if(!d.objectStoreNames.contains("rides")) d.createObjectStore("rides",{keyPath:"id"});
+      if(!d.objectStoreNames.contains("services")) d.createObjectStore("services",{keyPath:"id"});
+      if(!d.objectStoreNames.contains("photos")) d.createObjectStore("photos",{keyPath:"id"});
+      if(!d.objectStoreNames.contains("outbox")) d.createObjectStore("outbox",{keyPath:"id"});
+    };
+    r.onsuccess=()=>res(r.result);
+    r.onerror=()=>rej(r.error);
+  });
+}
+function tx(store,mode,fn){
+  return new Promise((res,rej)=>{
+    const t=db.transaction(store,mode), s=t.objectStore(store);
+    const out=fn(s);
+    t.oncomplete=()=>res(out&&out.result!==undefined?out.result:undefined);
+    t.onerror=()=>rej(t.error);
+  });
+}
+const put=(store,val)=>tx(store,"readwrite",s=>s.put(val));
+const del=(store,key)=>tx(store,"readwrite",s=>s.delete(key));
+function getAll(store){
+  return new Promise((res,rej)=>{
+    const t=db.transaction(store,"readonly");
+    const rq=t.objectStore(store).getAll();
+    rq.onsuccess=()=>res(rq.result); rq.onerror=()=>rej(rq.error);
+  });
+}
+function getOne(store,key){
+  return new Promise((res,rej)=>{
+    const t=db.transaction(store,"readonly");
+    const rq=t.objectStore(store).get(key);
+    rq.onsuccess=()=>res(rq.result); rq.onerror=()=>rej(rq.error);
+  });
+}
+
+/* ============ State ============ */
+let bikes=[], items=[], rides=[], services=[];
+let currentBikeId=null, editBikeId=null, editItemId=null, svcItemId=null;
+let pendingPhotos=[]; // blobs for ride being created
+const photoURLs=new Map(); // photoId -> objectURL
+
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtNum=n=>{n=Number(n)||0; return n%1===0?n.toLocaleString():n.toLocaleString(undefined,{maximumFractionDigits:1});};
+const unitShort=u=>u==="miles"?"mi":"h";
+const fmtDate=d=>{ if(!d) return ""; const p=d.split("-"); return p.length===3?`${Number(p[1])}/${Number(p[2])}/${p[0]}`:d; };
+const today=()=>new Date().toLocaleDateString("en-CA");
+
+function toast(msg){
+  const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2200);
+}
+
+/* ============ Default maintenance templates ============ */
+const DEFAULTS={
+  hours:[
+    ["Air filter clean/oil",5],
+    ["Oil & filter change",10],
+    ["Chain & sprockets check",5],
+    ["Valve clearance check",25],
+    ["Linkage & swingarm grease",25],
+    ["Coolant change",40],
+    ["Top end (piston/rings)",40],
+    ["Suspension service",50],
+    ["Wheel & steering bearings",50],
+    ["Brake fluid flush",50]
+  ],
+  miles:[
+    ["Chain clean & lube",500],
+    ["Oil & filter change",4000],
+    ["Tire check/replace",8000],
+    ["Spark plugs",8000],
+    ["Air filter",12000],
+    ["Brake fluid flush",12000],
+    ["Chain & sprockets replace",15000],
+    ["Valve clearance check",16000],
+    ["Suspension service",20000],
+    ["Coolant change",24000]
+  ]
+};
+
+/* ============ Status math ============ */
+function itemStatus(item,bike){
+  const dueAt=(item.lastDoneAt==null?item.startAt??0:item.lastDoneAt)+item.interval;
+  const remaining=dueAt-bike.currentReading;
+  const used=Math.min(Math.max(bike.currentReading-(dueAt-item.interval),0),item.interval);
+  const pct=item.interval>0?used/item.interval:1;
+  let cls="ok";
+  if(remaining<=0) cls="bad";
+  else if(remaining<=item.interval*0.2) cls="warn";
+  return {remaining,dueAt,pct,cls};
+}
+function bikeWorst(bike){
+  const its=items.filter(i=>i.bikeId===bike.id);
+  let worst="ok";
+  for(const i of its){ const s=itemStatus(i,bike);
+    if(s.cls==="bad") return "bad";
+    if(s.cls==="warn") worst="warn";
+  }
+  return its.length?worst:"none";
+}
+
+/* ============ Photos ============ */
+function compressImage(file,maxDim=1280,quality=0.78){
+  return new Promise((res,rej)=>{
+    const img=new Image();
+    img.onload=()=>{
+      let {width:w,height:h}=img;
+      if(w>maxDim||h>maxDim){ const k=maxDim/Math.max(w,h); w=Math.round(w*k); h=Math.round(h*k); }
+      const c=document.createElement("canvas"); c.width=w; c.height=h;
+      c.getContext("2d").drawImage(img,0,0,w,h);
+      c.toBlob(b=>b?res(b):rej(new Error("compress failed")),"image/jpeg",quality);
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror=()=>rej(new Error("bad image"));
+    img.src=URL.createObjectURL(file);
+  });
+}
+async function photoURL(id){
+  if(photoURLs.has(id)) return photoURLs.get(id);
+  const rec=await getOne("photos",id);
+  if(!rec) return null;
+  const u=URL.createObjectURL(rec.blob);
+  photoURLs.set(id,u); return u;
+}
+async function hydrateThumbs(container){
+  const imgs=container.querySelectorAll("img[data-photo]");
+  for(const im of imgs){
+    const u=await photoURL(im.dataset.photo);
+    if(u) im.src=u; else im.style.display="none"; // photo lives on another device
+  }
+}
+
+/* ============ Rendering ============ */
+function statusChip(cls,remaining,unit){
+  if(cls==="bad") return `<span class="chip bad">OVERDUE ${fmtNum(Math.abs(remaining))}${unitShort(unit)}</span>`;
+  if(cls==="warn") return `<span class="chip warn">${fmtNum(remaining)}${unitShort(unit)} left</span>`;
+  return `<span class="chip ok">${fmtNum(remaining)}${unitShort(unit)} left</span>`;
+}
+function barColor(cls){ return cls==="bad"?"var(--bad)":cls==="warn"?"var(--warn)":"var(--ok)"; }
+
+function renderDash(){
+  let o=0,w=0,g=0;
+  for(const b of bikes) for(const i of items.filter(x=>x.bikeId===b.id)){
+    const s=itemStatus(i,b);
+    if(s.cls==="bad")o++; else if(s.cls==="warn")w++; else g++;
+  }
+  $("sumOverdue").textContent=o; $("sumSoon").textContent=w; $("sumOk").textContent=g;
+
+  const el=$("dashList");
+  if(!bikes.length){
+    el.innerHTML=`<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3"/><circle cx="18.5" cy="17.5" r="3"/><path d="M5.5 17.5 9 13h5.8l1-2.5"/><path d="M18.5 17.5 15.2 8.8"/><path d="M13.4 8.8H17"/><path d="M9 13 7 10.5H4.5"/></svg><p><b>No bikes yet.</b><br>Head to the Bikes tab and add your fleet.</p></div>`;
+    return;
+  }
+  const rank={bad:0,warn:1,ok:2,none:3};
+  const sorted=[...bikes].sort((a,b)=>rank[bikeWorst(a)]-rank[bikeWorst(b)]);
+  el.innerHTML=sorted.map(b=>{
+    const its=items.filter(i=>i.bikeId===b.id)
+      .map(i=>({i,s:itemStatus(i,b)}))
+      .sort((a,c)=>a.s.remaining-c.s.remaining);
+    const shown=its.filter(x=>x.s.cls!=="ok").slice(0,4);
+    const okCount=its.length-shown.length;
+    let rows;
+    if(!its.length) rows=`<div class="muted" style="padding-top:8px">No maintenance items set up.</div>`;
+    else if(!shown.length) rows=`<div class="row" style="padding-top:8px"><span class="dot ok"></span><span class="muted">All ${its.length} items in good shape</span></div>`;
+    else rows=shown.map(({i,s})=>`
+      <div class="mrow">
+        <span class="dot ${s.cls}"></span>
+        <div class="grow"><div class="mname">${esc(i.name)}</div></div>
+        ${statusChip(s.cls,s.remaining,b.unit)}
+      </div>`).join("")+(okCount>0?`<div class="muted" style="padding-top:8px;font-size:.75rem">＋ ${okCount} more in good shape</div>`:"");
+    return `<div class="card" data-open-bike="${b.id}">
+      <div class="bike-head"><h3>${esc(b.name)}</h3><span class="reading">${fmtNum(b.currentReading)} ${unitShort(b.unit)}</span></div>
+      <div class="muted">${esc([b.year,b.make,b.model].filter(Boolean).join(" "))}</div>
+      ${rows}
+    </div>`;
+  }).join("");
+}
+
+function renderBikes(){
+  const el=$("bikeList");
+  if(!bikes.length){ el.innerHTML=`<div class="empty"><p>No bikes yet — add your first one above.</p></div>`; return; }
+  el.innerHTML=bikes.map(b=>{
+    const n=items.filter(i=>i.bikeId===b.id).length;
+    const worst=bikeWorst(b);
+    const dotcls=worst==="none"?"ok":worst;
+    return `<div class="card" data-open-bike="${b.id}">
+      <div class="row">
+        <span class="dot ${dotcls}"></span>
+        <div class="grow">
+          <div class="mname">${esc(b.name)}</div>
+          <div class="msub">${esc([b.year,b.make,b.model].filter(Boolean).join(" "))} · ${n} maint. items</div>
+        </div>
+        <span class="reading">${fmtNum(b.currentReading)} ${unitShort(b.unit)}</span>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function renderBikeDetail(){
+  const b=bikes.find(x=>x.id===currentBikeId);
+  const el=$("bikeDetail");
+  if(!b){ el.innerHTML=""; return; }
+  const its=items.filter(i=>i.bikeId===b.id).map(i=>({i,s:itemStatus(i,b)})).sort((a,c)=>a.s.remaining-c.s.remaining);
+  const svcs=services.filter(s=>s.bikeId===b.id).sort((a,c)=>(c.date||"").localeCompare(a.date||"")).slice(0,15);
+  const bikeRides=rides.filter(r=>r.bikeId===b.id);
+  el.innerHTML=`
+    <div class="card">
+      <div class="bike-head"><h3>${esc(b.name)}</h3>
+        <button class="linklike" id="editBikeBtn">Edit</button></div>
+      <div class="muted">${esc([b.year,b.make,b.model].filter(Boolean).join(" "))||"&nbsp;"}</div>
+      <div class="row" style="margin-top:10px">
+        <div class="grow"><span class="reading" style="font-size:1.3rem">${fmtNum(b.currentReading)} ${unitShort(b.unit)}</span>
+          <div class="msub">${bikeRides.length} rides logged</div></div>
+        <button class="btn small secondary" id="updReadingBtn">Update reading</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:4px">
+        <h3 class="grow" style="font-size:.95rem">Maintenance</h3>
+        <button class="btn small secondary" id="addItemBtn">＋ Item</button>
+      </div>
+      ${its.length?its.map(({i,s})=>`
+        <div class="mrow">
+          <div class="grow" data-edit-item="${i.id}">
+            <div class="mname">${esc(i.name)}</div>
+            <div class="msub">every ${fmtNum(i.interval)}${unitShort(b.unit)} · due at ${fmtNum(s.dueAt)}${unitShort(b.unit)}</div>
+            <div class="bar"><i style="width:${Math.round(s.pct*100)}%;background:${barColor(s.cls)}"></i></div>
+          </div>
+          <div style="text-align:right">
+            ${statusChip(s.cls,s.remaining,b.unit)}
+            <div><button class="linklike" data-done-item="${i.id}">Done ✓</button></div>
+          </div>
+        </div>`).join(""):`<p class="muted">No items yet. Tap ＋ Item to add one.</p>`}
+    </div>
+    <div class="card">
+      <h3 style="font-size:.95rem;margin-bottom:4px">Service history</h3>
+      ${svcs.length?svcs.map(s=>{
+        const it=items.find(i=>i.id===s.itemId);
+        return `<div class="svc-item"><b>${esc(s.itemName||(it?it.name:"Service"))}</b> — ${fmtDate(s.date)} at ${fmtNum(s.atReading)}${unitShort(b.unit)}${s.notes?`<div class="muted">${esc(s.notes)}</div>`:""}</div>`;
+      }).join(""):`<p class="muted">Nothing logged yet.</p>`}
+    </div>
+    <button class="btn danger" id="deleteBikeBtn">Delete bike</button>`;
+
+  $("editBikeBtn").onclick=()=>openBikeModal(b.id);
+  $("updReadingBtn").onclick=()=>{
+    $("readSub").textContent=b.name;
+    $("readLabel").textContent=`Current ${b.unit==="miles"?"odometer (miles)":"engine hours"}`;
+    $("newReading").value=b.currentReading;
+    openModal("readModal");
+  };
+  $("addItemBtn").onclick=()=>openItemModal(null);
+  $("deleteBikeBtn").onclick=async()=>{
+    if(!confirm(`Delete ${b.name} and all its records? This can't be undone.`)) return;
+    for(const i of items.filter(x=>x.bikeId===b.id)) await dataDel("items",i.id);
+    for(const s of services.filter(x=>x.bikeId===b.id)) await dataDel("services",s.id);
+    for(const r of rides.filter(x=>x.bikeId===b.id)){
+      for(const p of (r.photoIds||[])) await del("photos",p);
+      await dataDel("rides",r.id);
+    }
+    await dataDel("bikes",b.id);
+    await loadAll(); showView("bikes"); toast("Bike deleted");
+  };
+  el.querySelectorAll("[data-edit-item]").forEach(n=>n.onclick=()=>openItemModal(n.dataset.editItem));
+  el.querySelectorAll("[data-done-item]").forEach(n=>n.onclick=e=>{e.stopPropagation(); openSvcModal(n.dataset.doneItem);});
+}
+
+function renderRides(){
+  const el=$("rideList");
+  if(!rides.length){ el.innerHTML=`<div class="empty"><p><b>No rides yet.</b><br>Log your first outing and photos live here.</p></div>`; return; }
+  const sorted=[...rides].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
+  el.innerHTML=sorted.map(r=>{
+    const b=bikes.find(x=>x.id===r.bikeId);
+    const unit=b?b.unit:"hours";
+    return `<div class="card">
+      <div class="row">
+        <div class="grow">
+          <div class="mname">${esc(b?b.name:"(deleted bike)")}</div>
+          <div class="msub">${fmtDate(r.date)}${r.where?` · ${esc(r.where)}`:""}</div>
+        </div>
+        <span class="reading">+${fmtNum(r.amount)} ${unitShort(unit)}</span>
+        <button class="iconbtn" data-del-ride="${r.id}" title="Delete">✕</button>
+      </div>
+      ${r.notes?`<p style="margin:8px 0 0;font-size:.88rem;white-space:pre-wrap">${esc(r.notes)}</p>`:""}
+      ${(r.photoIds&&r.photoIds.length)?`<div class="thumbs">${r.photoIds.map(p=>`<img data-photo="${p}" alt="ride photo" loading="lazy">`).join("")}</div>`:""}
+    </div>`;
+  }).join("");
+  hydrateThumbs(el);
+  el.querySelectorAll("[data-del-ride]").forEach(n=>n.onclick=async()=>{
+    const r=rides.find(x=>x.id===n.dataset.delRide);
+    if(!r||!confirm("Delete this ride? Its hours/miles will be removed from the bike total.")) return;
+    const b=bikes.find(x=>x.id===r.bikeId);
+    if(b){ b.currentReading=Math.max(0,+(b.currentReading-r.amount).toFixed(2)); await dataPut("bikes",b); }
+    for(const p of (r.photoIds||[])) await del("photos",p);
+    await dataDel("rides",r.id);
+    await loadAll(); toast("Ride deleted");
+  });
+  el.querySelectorAll("img[data-photo]").forEach(im=>im.onclick=()=>{
+    if(!im.src) return;
+    $("photoViewerImg").src=im.src; $("photoViewer").classList.add("open");
+  });
+}
+
+function renderAll(){ renderDash(); renderBikes(); renderRides(); if(currentBikeId) renderBikeDetail(); }
+
+/* ============ Views ============ */
+function showView(name){
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  $("view-"+name).classList.add("active");
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===name||(name==="bike"&&b.dataset.view==="bikes")));
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showView(b.dataset.view));
+$("backToBikes").onclick=()=>showView("bikes");
+document.addEventListener("click",e=>{
+  const c=e.target.closest("[data-open-bike]");
+  if(c&&!e.target.closest("button")){ currentBikeId=c.dataset.openBike; renderBikeDetail(); showView("bike"); }
+});
+$("photoViewer").onclick=()=>$("photoViewer").classList.remove("open");
+
+/* ============ Modals ============ */
+function openModal(id){ $(id).classList.add("open"); }
+function closeModal(id){ $(id).classList.remove("open"); }
+document.querySelectorAll(".modal").forEach(m=>{
+  m.addEventListener("click",e=>{ if(e.target===m) m.classList.remove("open"); });
+  m.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>m.classList.remove("open"));
+});
+
+/* --- Bike modal --- */
+let bikeUnit="hours";
+$("bUnitSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  bikeUnit=b.dataset.unit;
+  $("bUnitSeg").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));
+});
+function openBikeModal(id){
+  editBikeId=id;
+  const b=id?bikes.find(x=>x.id===id):null;
+  $("bikeModalTitle").textContent=b?"Edit bike":"Add bike";
+  $("bName").value=b?b.name:"";
+  $("bYear").value=b?b.year||"":"";
+  $("bMake").value=b?b.make||"":"";
+  $("bModel").value=b?b.model||"":"";
+  $("bReading").value=b?b.currentReading:"";
+  bikeUnit=b?b.unit:"hours";
+  $("bUnitSeg").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x.dataset.unit===bikeUnit));
+  $("bDefaultsWrap").style.display=b?"none":"block";
+  openModal("bikeModal");
+}
+$("addBikeBtn").onclick=()=>openBikeModal(null);
+$("saveBike").onclick=async()=>{
+  const name=$("bName").value.trim();
+  const reading=parseFloat($("bReading").value);
+  if(!name) return toast("Give the bike a name");
+  if(isNaN(reading)||reading<0) return toast("Enter the current reading");
+  if(editBikeId){
+    const b=bikes.find(x=>x.id===editBikeId);
+    Object.assign(b,{name,year:$("bYear").value.trim(),make:$("bMake").value.trim(),model:$("bModel").value.trim(),unit:bikeUnit,currentReading:reading});
+    await dataPut("bikes",b);
+  }else{
+    const b={id:uid(),name,year:$("bYear").value.trim(),make:$("bMake").value.trim(),model:$("bModel").value.trim(),unit:bikeUnit,currentReading:reading,createdAt:Date.now()};
+    await dataPut("bikes",b);
+    if($("bDefaults").checked){
+      for(const [n,iv] of DEFAULTS[bikeUnit]){
+        await dataPut("items",{id:uid(),bikeId:b.id,name:n,interval:iv,lastDoneAt:reading,startAt:reading,createdAt:Date.now()});
+      }
+    }
+  }
+  closeModal("bikeModal"); await loadAll(); toast(editBikeId?"Bike updated":"Bike added");
+  editBikeId=null;
+};
+
+/* --- Reading modal --- */
+$("saveReading").onclick=async()=>{
+  const b=bikes.find(x=>x.id===currentBikeId); if(!b) return;
+  const v=parseFloat($("newReading").value);
+  if(isNaN(v)||v<0) return toast("Enter a number");
+  b.currentReading=v; await dataPut("bikes",b);
+  closeModal("readModal"); await loadAll(); toast("Reading updated");
+};
+
+/* --- Item modal --- */
+function openItemModal(itemId){
+  editItemId=itemId;
+  const b=bikes.find(x=>x.id===currentBikeId); if(!b) return;
+  const it=itemId?items.find(x=>x.id===itemId):null;
+  $("itemModalTitle").textContent=it?"Edit item":"Add maintenance item";
+  $("iName").value=it?it.name:"";
+  $("iInterval").value=it?it.interval:"";
+  $("iIntervalLabel").textContent=`Interval (${b.unit}) *`;
+  $("iLastLabel").textContent=`Last done at (${unitShort(b.unit)} reading)`;
+  $("iLast").value=it&&it.lastDoneAt!=null?it.lastDoneAt:"";
+  $("deleteItem").style.display=it?"block":"none";
+  openModal("itemModal");
+}
+$("saveItem").onclick=async()=>{
+  const b=bikes.find(x=>x.id===currentBikeId); if(!b) return;
+  const name=$("iName").value.trim();
+  const interval=parseFloat($("iInterval").value);
+  if(!name) return toast("Name it");
+  if(isNaN(interval)||interval<=0) return toast("Enter a valid interval");
+  const lastRaw=$("iLast").value.trim();
+  const last=lastRaw===""?null:parseFloat(lastRaw);
+  if(last!=null&&isNaN(last)) return toast("Bad 'last done' value");
+  if(editItemId){
+    const it=items.find(x=>x.id===editItemId);
+    Object.assign(it,{name,interval});
+    if(last!=null){ it.lastDoneAt=last; it.startAt=last; }
+    await dataPut("items",it);
+  }else{
+    const start=last!=null?last:b.currentReading;
+    await dataPut("items",{id:uid(),bikeId:b.id,name,interval,lastDoneAt:start,startAt:start,createdAt:Date.now()});
+  }
+  closeModal("itemModal"); await loadAll(); toast("Saved");
+  editItemId=null;
+};
+$("deleteItem").onclick=async()=>{
+  if(!editItemId||!confirm("Delete this maintenance item?")) return;
+  await dataDel("items",editItemId);
+  closeModal("itemModal"); await loadAll(); toast("Item deleted");
+  editItemId=null;
+};
+
+/* --- Service done modal --- */
+function openSvcModal(itemId){
+  svcItemId=itemId;
+  const it=items.find(x=>x.id===itemId);
+  const b=bikes.find(x=>x.id===it.bikeId);
+  $("svcTitle").textContent=it.name+" ✓";
+  $("svcSub").textContent=b.name;
+  $("sDate").value=today();
+  $("sAt").value=b.currentReading;
+  $("sAtLabel").textContent=`At reading (${unitShort(b.unit)})`;
+  $("sNotes").value="";
+  openModal("svcModal");
+}
+$("saveSvc").onclick=async()=>{
+  const it=items.find(x=>x.id===svcItemId); if(!it) return;
+  const b=bikes.find(x=>x.id===it.bikeId);
+  const at=parseFloat($("sAt").value);
+  if(isNaN(at)||at<0) return toast("Enter the reading");
+  it.lastDoneAt=at; it.startAt=at;
+  await dataPut("items",it);
+  await dataPut("services",{id:uid(),bikeId:b.id,itemId:it.id,itemName:it.name,date:$("sDate").value||today(),atReading:at,notes:$("sNotes").value.trim(),createdAt:Date.now()});
+  closeModal("svcModal"); await loadAll(); toast(it.name+" logged ✓");
+};
+
+/* --- Ride modal --- */
+function openRideModal(){
+  if(!bikes.length) return toast("Add a bike first");
+  $("rBike").innerHTML=bikes.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("");
+  if(currentBikeId&&$("view-bike").classList.contains("active")) $("rBike").value=currentBikeId;
+  $("rDate").value=today();
+  $("rAmount").value=""; $("rWhere").value=""; $("rNotes").value="";
+  $("rPhotos").value=""; pendingPhotos=[]; $("rThumbs").innerHTML="";
+  syncRideUnitLabel();
+  openModal("rideModal");
+}
+function syncRideUnitLabel(){
+  const b=bikes.find(x=>x.id===$("rBike").value);
+  $("rAmountLabel").textContent=b&&b.unit==="miles"?"Miles ridden *":"Hours ridden *";
+}
+$("rBike").onchange=syncRideUnitLabel;
+$("addRideBtn").onclick=openRideModal;
+$("headerAction").onclick=openRideModal;
+$("rPhotos").onchange=async e=>{
+  const files=[...e.target.files];
+  for(const f of files){
+    try{
+      const blob=await compressImage(f);
+      pendingPhotos.push(blob);
+      const im=document.createElement("img");
+      im.src=URL.createObjectURL(blob);
+      $("rThumbs").appendChild(im);
+    }catch(err){ toast("Couldn't read a photo"); }
+  }
+  e.target.value="";
+};
+$("saveRide").onclick=async()=>{
+  const b=bikes.find(x=>x.id===$("rBike").value);
+  const amount=parseFloat($("rAmount").value);
+  if(!b) return toast("Pick a bike");
+  if(isNaN(amount)||amount<=0) return toast("Enter hours/miles ridden");
+  const photoIds=[];
+  for(const blob of pendingPhotos){
+    const pid=uid();
+    await put("photos",{id:pid,blob});
+    photoIds.push(pid);
+  }
+  await dataPut("rides",{id:uid(),bikeId:b.id,date:$("rDate").value||today(),amount,
+    where:$("rWhere").value.trim(),notes:$("rNotes").value.trim(),photoIds,createdAt:Date.now()});
+  b.currentReading=+(b.currentReading+amount).toFixed(2);
+  await dataPut("bikes",b);
+  closeModal("rideModal"); await loadAll();
+  toast(`Ride saved — ${b.name} now at ${fmtNum(b.currentReading)}${unitShort(b.unit)}`);
+};
+
+/* ============ Backup ============ */
+const blobToB64=blob=>new Promise(res=>{const r=new FileReader(); r.onload=()=>res(r.result); r.readAsDataURL(blob);});
+async function b64ToBlob(dataUrl){ const r=await fetch(dataUrl); return r.blob(); }
+
+$("exportBtn").onclick=async()=>{
+  toast("Building backup…");
+  const photos=await getAll("photos");
+  const photosOut=[];
+  for(const p of photos) photosOut.push({id:p.id,data:await blobToB64(p.blob)});
+  const data={app:"moto-tracker",version:1,exportedAt:new Date().toISOString(),bikes,items,rides,services,photos:photosOut};
+  const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=`moto-tracker-backup-${today()}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+  toast("Backup exported");
+};
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{
+    const data=JSON.parse(await f.text());
+    if(data.app!=="moto-tracker") throw new Error("wrong file");
+    if(!confirm("Import backup? This REPLACES everything currently in the app.")) return;
+    for(const store of ["bikes","items","rides","services","photos"]) await tx(store,"readwrite",s=>s.clear());
+    for(const b of data.bikes||[]) await dataPut("bikes",b);
+    for(const i of data.items||[]) await dataPut("items",i);
+    for(const r of data.rides||[]) await dataPut("rides",r);
+    for(const s of data.services||[]) await dataPut("services",s);
+    for(const p of data.photos||[]) await put("photos",{id:p.id,blob:await b64ToBlob(p.data)});
+    photoURLs.clear();
+    await loadAll(); toast("Backup imported");
+  }catch(err){ toast("Import failed — not a valid backup"); }
+  e.target.value="";
+};
+
+/* ============ CSV export ============ */
+function downloadCSV(name,rows){
+  const csv=rows.map(r=>r.map(v=>{
+    v=String(v==null?"":v);
+    return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+  }).join(",")).join("\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"}));
+  a.download=name; a.click(); URL.revokeObjectURL(a.href);
+}
+$("csvRidesBtn").onclick=()=>{
+  if(!rides.length) return toast("No rides to export");
+  const rows=[["Date","Bike","Amount","Unit","Where","Notes"]];
+  for(const r of [...rides].sort((a,b)=>(a.date||"").localeCompare(b.date||""))){
+    const b=bikes.find(x=>x.id===r.bikeId);
+    rows.push([r.date,b?b.name:"(deleted)",r.amount,b?b.unit:"",r.where||"",r.notes||""]);
+  }
+  downloadCSV(`motolog-rides-${today()}.csv`,rows); toast("Rides exported");
+};
+$("csvSvcBtn").onclick=()=>{
+  if(!services.length) return toast("No service history to export");
+  const rows=[["Date","Bike","Service","At reading","Unit","Notes"]];
+  for(const s of [...services].sort((a,b)=>(a.date||"").localeCompare(b.date||""))){
+    const b=bikes.find(x=>x.id===s.bikeId);
+    rows.push([s.date,b?b.name:"(deleted)",s.itemName||"",s.atReading,b?b.unit:"",s.notes||""]);
+  }
+  downloadCSV(`motolog-service-${today()}.csv`,rows); toast("Service history exported");
+};
+
+/* ============ Reminders ============ */
+function overdueSummary(){
+  let bad=0,warn=0;
+  const names=[];
+  for(const b of bikes) for(const i of items.filter(x=>x.bikeId===b.id)){
+    const s=itemStatus(i,b);
+    if(s.cls==="bad"){ bad++; if(names.length<3) names.push(`${b.name}: ${i.name}`); }
+    else if(s.cls==="warn") warn++;
+  }
+  return {bad,warn,names};
+}
+function refreshNotifUI(){
+  const btn=$("notifBtn"), st=$("notifStatus");
+  if(!("Notification" in window)){
+    btn.style.display="none";
+    st.textContent="This browser doesn't support notifications — the dashboard badge is your reminder. (On iPhone: works after you Add to Home Screen from Safari, iOS 16.4+.)";
+    return;
+  }
+  if(Notification.permission==="granted"){ btn.style.display="none"; st.textContent="Reminders on ✓ — you'll get a notification when you open MotoLog and something is due."; }
+  else if(Notification.permission==="denied"){ btn.style.display="none"; st.textContent="Notifications are blocked in your browser settings for this site."; }
+}
+$("notifBtn").onclick=async()=>{
+  if(!("Notification" in window)) return;
+  await Notification.requestPermission();
+  refreshNotifUI(); maybeNotify(true);
+};
+function maybeNotify(force){
+  try{
+    if(!("Notification" in window)||Notification.permission!=="granted") return;
+    const key="motolog-last-notif";
+    if(!force&&localStorage.getItem(key)===today()) return; // once per day
+    const {bad,warn,names}=overdueSummary();
+    if(bad===0&&warn===0) return;
+    const body=bad?`${bad} overdue${warn?`, ${warn} due soon`:""} — ${names.join(" · ")}`:`${warn} item${warn>1?"s":""} coming due soon`;
+    new Notification("MotoLog — service due",{body});
+    localStorage.setItem(key,today());
+  }catch(e){}
+}
+
+/* ============ Sync plumbing ============ */
+/* Every change to a synced store is stamped with updatedAt and queued in the
+   outbox. When signed in + online, the cloud module pushes the queue and pulls
+   remote changes (last-write-wins per record). Photos stay on-device for now. */
+async function dataPut(store,val){
+  val.updatedAt=Date.now();
+  await put(store,val);
+  await put("outbox",{id:store+":"+val.id+":"+val.updatedAt,store,op:"put",docId:val.id,
+    data:JSON.parse(JSON.stringify(val)),ts:val.updatedAt});
+  queueSync();
+}
+async function dataDel(store,id){
+  const ts=Date.now();
+  await del(store,id);
+  await put("outbox",{id:store+":"+id+":"+ts,store,op:"del",docId:id,ts});
+  queueSync();
+}
+function queueSync(){
+  clearTimeout(queueSync._t);
+  queueSync._t=setTimeout(()=>{ if(window.cloudAPI) window.cloudAPI.push().catch(()=>{}); },800);
+}
+// raw handles for the cloud module (bypass outbox to avoid echo loops)
+window.rawPut=put; window.rawDel=del; window.getAllStore=getAll; window.getOneStore=getOne;
+
+function setAcctUI(mode,msg){
+  const st=$("acctStatus");
+  if(mode==="signed"){ $("acctForms").style.display="none"; $("acctSigned").style.display="block"; st.textContent=msg; }
+  else if(mode==="out"){ $("acctForms").style.display="block"; $("acctSigned").style.display="none";
+    st.textContent=msg||"Sign in to back up your garage and sync across devices. Free. (Ride photos stay on this device.)"; }
+  else { $("acctForms").style.display="none"; $("acctSigned").style.display="none"; st.textContent=msg; }
+}
+window.setAcctUI=setAcctUI;
+window.addEventListener("online",()=>{ if(window.cloudAPI) window.cloudAPI.push().catch(()=>{}); });
+
+/* ============ Boot ============ */
+async function loadAll(){
+  [bikes,items,rides,services]=await Promise.all([getAll("bikes"),getAll("items"),getAll("rides"),getAll("services")]);
+  bikes.sort((a,b)=>a.name.localeCompare(b.name));
+  renderAll();
+}
+let dbReady;
+dbReady=(async()=>{
+  db=await openDB();
+  await loadAll();
+  refreshNotifUI();
+  maybeNotify(false);
+  setTimeout(()=>{ if($("acctStatus").textContent.startsWith("Connecting"))
+    setAcctUI("out","Cloud sync not connected — your data is safe on this device."); },8000);
+})();
+window.dbReady=dbReady;
+
+/* Service worker: offline app shell when hosted */
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+
+<script type="module">
+/* ============ MotoLog cloud sync (Firebase) ============ */
+try{
+  const [{initializeApp},A,F]=await Promise.all([
+    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
+    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
+  ]);
+  const {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged}=A;
+  const {getFirestore,doc,setDoc,deleteDoc,collection,getDocs,onSnapshot}=F;
+
+  const firebaseConfig={
+    apiKey:"AIzaSyBqz7msq9Dl5_ivKTKk4lf-BEarzWC3Soo",
+    authDomain:"motolog-7b228.firebaseapp.com",
+    projectId:"motolog-7b228",
+    storageBucket:"motolog-7b228.firebasestorage.app",
+    messagingSenderId:"915787713902",
+    appId:"1:915787713902:web:62a632e73fd29a70de057f"
+  };
+  const app=initializeApp(firebaseConfig);
+  const auth=getAuth(app), fdb=getFirestore(app);
+  const STORES=["bikes","items","rides","services"];
+  const $=id=>document.getElementById(id);
+  let user=null, unsubs=[], syncing=false;
+
+  await window.dbReady; // IndexedDB must be open before any sync
+
+  const clean=o=>JSON.parse(JSON.stringify(o));
+
+  async function push(){
+    if(!user||!navigator.onLine) return;
+    const entries=(await getAllStore("outbox")).sort((a,b)=>a.ts-b.ts);
+    for(const en of entries){
+      const ref=doc(fdb,"users",user.uid,en.store,en.docId);
+      if(en.op==="put") await setDoc(ref,en.data);
+      else await deleteDoc(ref);
+      await rawDel("outbox",en.id);
+    }
+  }
+
+  async function fullSync(){
+    if(!user||syncing) return;
+    syncing=true;
+    try{
+      await push();
+      for(const st of STORES){
+        const snap=await getDocs(collection(fdb,"users",user.uid,st));
+        const remote=new Map(); snap.forEach(d=>remote.set(d.id,d.data()));
+        const local=await getAllStore(st);
+        const lmap=new Map(local.map(x=>[x.id,x]));
+        for(const [id,r] of remote){
+          const l=lmap.get(id);
+          if(!l||(r.updatedAt||0)>(l.updatedAt||0)) await rawPut(st,r);
+        }
+        for(const l of local){
+          const r=remote.get(l.id);
+          if(!r||(l.updatedAt||0)>(r.updatedAt||0))
+            await setDoc(doc(fdb,"users",user.uid,st,l.id),clean(l));
+        }
+      }
+      await loadAll();
+    }finally{ syncing=false; }
+  }
+
+  function stopListen(){ unsubs.forEach(u=>u()); unsubs=[]; }
+  function listen(){
+    stopListen();
+    for(const st of STORES){
+      unsubs.push(onSnapshot(collection(fdb,"users",user.uid,st),async snap=>{
+        if(syncing) return;
+        let changed=false;
+        for(const ch of snap.docChanges()){
+          const id=ch.doc.id;
+          const l=await getOneStore(st,id);
+          if(ch.type==="removed"){ if(l){ await rawDel(st,id); changed=true; } }
+          else{
+            const r=ch.doc.data();
+            if(!l||(r.updatedAt||0)>(l.updatedAt||0)){ await rawPut(st,r); changed=true; }
+          }
+        }
+        if(changed) await loadAll();
+      },()=>{/* permission errors on sign-out are fine */}));
+    }
+  }
+
+  const errMsg=e=>({
+    "auth/invalid-email":"That email doesn't look right",
+    "auth/email-already-in-use":"Account already exists — try Sign in",
+    "auth/weak-password":"Password needs 6+ characters",
+    "auth/invalid-credential":"Wrong email or password",
+    "auth/user-not-found":"No account with that email",
+    "auth/wrong-password":"Wrong email or password",
+    "auth/network-request-failed":"No connection — try again when online"
+  }[e.code]||"Sign-in problem: "+(e.code||e.message));
+
+  $("acSignUp").onclick=async()=>{
+    try{ await createUserWithEmailAndPassword(auth,$("acEmail").value.trim(),$("acPass").value); toast("Account created ✓"); }
+    catch(e){ toast(errMsg(e)); }
+  };
+  $("acSignIn").onclick=async()=>{
+    try{ await signInWithEmailAndPassword(auth,$("acEmail").value.trim(),$("acPass").value); }
+    catch(e){ toast(errMsg(e)); }
+  };
+  $("acSignOut").onclick=()=>signOut(auth);
+  $("acSyncNow").onclick=async()=>{ toast("Syncing…"); try{ await fullSync(); toast("Synced ✓"); }catch(e){ toast("Sync failed — check connection"); } };
+
+  onAuthStateChanged(auth,async u=>{
+    user=u;
+    if(u){
+      setAcctUI("signed",`Signed in as ${u.email} — your garage syncs automatically.`);
+      window.cloudAPI={push:async()=>{ await push(); }};
+      try{ await fullSync(); }catch(e){}
+      listen();
+    }else{
+      window.cloudAPI=null;
+      stopListen();
+      setAcctUI("out");
+    }
+  });
+}catch(e){
+  window.setAcctUI&&setAcctUI("nocloud","Cloud sync isn't reachable right now — everything still works and is saved on this device. It will connect when you're online.");
+}
+</script>
+</body>
+</html>
